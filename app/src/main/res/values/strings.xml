@@ -1,0 +1,38 @@
+<resources>
+    <string name="app_name">Studentology</string>
+
+    <!-- General -->
+    <string name="loading">Please wait…</string>
+
+    <!-- Login -->
+    <string name="login_title">Welcome Back</string>
+    <string name="login_subtitle">Sign in to your account to continue</string>
+    <string name="email_hint">Email Address</string>
+    <string name="password_hint">Password</string>
+    <string name="btn_login">Sign In</string>
+    <string name="dont_have_account">Don\'t have an account? Sign Up</string>
+    <string name="login_successful">Sign in successful!</string>
+    <string name="login_failed">Authentication failed: %s</string>
+
+    <!-- Register -->
+    <string name="register_title">Create Account</string>
+    <string name="register_subtitle">Register to start using Studentology</string>
+    <string name="name_hint">Full Name</string>
+    <string name="confirm_password_hint">Confirm Password</string>
+    <string name="btn_register">Sign Up</string>
+    <string name="already_have_account">Already have an account? Sign In</string>
+    <string name="registration_successful">Account created successfully!</string>
+    <string name="registration_failed">Registration failed: %s</string>
+
+    <!-- Main / Home -->
+    <string name="welcome_user">Welcome, %s!</string>
+    <string name="user_email_label">Email: %s</string>
+    <string name="user_uid_label">User ID: %s</string>
+    <string name="btn_logout">Sign Out</string>
+
+    <!-- Validation Errors -->
+    <string name="error_invalid_email">Please enter a valid email address</string>
+    <string name="error_invalid_password">Password must be at least 6 characters</string>
+    <string name="error_invalid_name">Please enter your full name (at least 2 characters)</string>
+    <string name="error_password_mismatch">Passwords do not match</string>
+</resources>
