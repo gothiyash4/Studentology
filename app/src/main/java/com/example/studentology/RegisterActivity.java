@@ -9,7 +9,6 @@ import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -160,12 +159,6 @@ public class RegisterActivity extends AppCompatActivity {
             tilEmailRegister.setError("This email address is already registered.");
         } else if (exception instanceof FirebaseAuthWeakPasswordException) {
             tilPasswordRegister.setError("Password is too weak. Please use at least 6 characters.");
-        } else if (errorMsg != null && (errorMsg.contains("disabled") || errorMsg.contains("CONFIGURATION_NOT_FOUND") || errorMsg.contains("OPERATOR_NOT_ALLOWED"))) {
-            new AlertDialog.Builder(this)
-                    .setTitle("Enable Email/Password in Firebase")
-                    .setMessage("Email/Password Authentication is disabled in your Firebase Console.\n\nPlease go to Firebase Console -> Authentication -> Sign-in method, enable Email/Password, and click Save.")
-                    .setPositiveButton("OK", null)
-                    .show();
         } else {
             Toast.makeText(RegisterActivity.this,
                     getString(R.string.registration_failed, errorMsg),
