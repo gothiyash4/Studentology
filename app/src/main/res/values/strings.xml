@@ -10,6 +10,7 @@
     <string name="email_hint">Email Address</string>
     <string name="password_hint">Password</string>
     <string name="btn_login">Sign In</string>
+    <string name="btn_forgot_password">Forgot Password?</string>
     <string name="dont_have_account">Don\'t have an account? Sign Up</string>
     <string name="login_successful">Sign in successful!</string>
     <string name="login_failed">Authentication failed: %s</string>
@@ -23,6 +24,14 @@
     <string name="already_have_account">Already have an account? Sign In</string>
     <string name="registration_successful">Account created successfully!</string>
     <string name="registration_failed">Registration failed: %s</string>
+
+    <!-- Forgot Password -->
+    <string name="forgot_password_title">Reset Password</string>
+    <string name="forgot_password_subtitle">Enter your registered email address to receive password reset instructions</string>
+    <string name="btn_send_reset">Send Reset Email</string>
+    <string name="back_to_login">Back to Login</string>
+    <string name="reset_email_sent">Password reset email sent. Please check your inbox.</string>
+    <string name="reset_email_failed">Failed to send reset email: %s</string>
 
     <!-- Main / Home -->
     <string name="welcome_user">Welcome, %s!</string>
