@@ -180,6 +180,9 @@ public class RegisterActivity extends AppCompatActivity {
     }
 
     private void setLoading(boolean isLoading) {
+        if (btnRegister == null || progressBarRegister == null) {
+            return;
+        }
         if (isLoading) {
             btnRegister.setText("");
             btnRegister.setEnabled(false);

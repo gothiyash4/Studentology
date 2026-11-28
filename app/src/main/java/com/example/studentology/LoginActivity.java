@@ -49,15 +49,16 @@ public class LoginActivity extends AppCompatActivity {
         mAuth = FirebaseAuth.getInstance();
         mFirestore = FirebaseFirestore.getInstance();
 
+        initViews();
+        setupListeners();
+
         // Check if user is already signed in
         FirebaseUser currentUser = mAuth.getCurrentUser();
         if (currentUser != null) {
-            fetchUserRoleAndNavigate(currentUser.getUid());
+            String cachedRole = UserSessionManager.getUserRole(this);
+            navigateToDashboard(cachedRole);
             return;
         }
-
-        initViews();
-        setupListeners();
     }
 
     private void initViews() {
@@ -159,6 +160,9 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void setLoading(boolean isLoading) {
+        if (btnLogin == null || progressBarLogin == null) {
+            return;
+        }
         if (isLoading) {
             btnLogin.setText("");
             btnLogin.setEnabled(false);
