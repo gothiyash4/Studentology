@@ -13,12 +13,15 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.example.studentology.model.UserRole;
+import com.example.studentology.util.UserSessionManager;
 import com.example.studentology.util.ValidationUtils;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.FirebaseFirestore;
 
 public class LoginActivity extends AppCompatActivity {
 
@@ -27,7 +30,9 @@ public class LoginActivity extends AppCompatActivity {
     private MaterialButton btnLogin;
     private TextView tvForgotPassword, tvRegisterLink;
     private ProgressBar progressBarLogin;
+
     private FirebaseAuth mAuth;
+    private FirebaseFirestore mFirestore;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -42,11 +47,12 @@ public class LoginActivity extends AppCompatActivity {
         });
 
         mAuth = FirebaseAuth.getInstance();
+        mFirestore = FirebaseFirestore.getInstance();
 
         // Check if user is already signed in
         FirebaseUser currentUser = mAuth.getCurrentUser();
         if (currentUser != null) {
-            navigateToMain();
+            fetchUserRoleAndNavigate(currentUser.getUid());
             return;
         }
 
@@ -106,17 +112,49 @@ public class LoginActivity extends AppCompatActivity {
 
         mAuth.signInWithEmailAndPassword(email, password)
                 .addOnCompleteListener(this, task -> {
-                    setLoading(false);
                     if (task.isSuccessful()) {
-                        Toast.makeText(LoginActivity.this, R.string.login_successful, Toast.LENGTH_SHORT).show();
-                        navigateToMain();
+                        FirebaseUser user = mAuth.getCurrentUser();
+                        if (user != null) {
+                            fetchUserRoleAndNavigate(user.getUid());
+                        } else {
+                            setLoading(false);
+                            navigateToDashboard(UserRole.STUDENT);
+                        }
                     } else {
+                        setLoading(false);
                         String errorMessage = task.getException() != null ?
                                 task.getException().getMessage() : "Unknown error";
                         Toast.makeText(LoginActivity.this,
                                 getString(R.string.login_failed, errorMessage),
                                 Toast.LENGTH_LONG).show();
                     }
+                });
+    }
+
+    private void fetchUserRoleAndNavigate(String uid) {
+        setLoading(true);
+        mFirestore.collection("users")
+                .document(uid)
+                .get()
+                .addOnSuccessListener(documentSnapshot -> {
+                    setLoading(false);
+                    String role = UserRole.STUDENT;
+                    if (documentSnapshot.exists() && documentSnapshot.contains("role")) {
+                        String fetchedRole = documentSnapshot.getString("role");
+                        if (fetchedRole != null) {
+                            role = fetchedRole;
+                        }
+                    }
+                    UserSessionManager.saveUserRole(LoginActivity.this, role);
+                    Toast.makeText(LoginActivity.this, R.string.login_successful, Toast.LENGTH_SHORT).show();
+                    navigateToDashboard(role);
+                })
+                .addOnFailureListener(e -> {
+                    setLoading(false);
+                    // Fallback to cached role if firestore fetch fails
+                    String cachedRole = UserSessionManager.getUserRole(LoginActivity.this);
+                    Toast.makeText(LoginActivity.this, R.string.login_successful, Toast.LENGTH_SHORT).show();
+                    navigateToDashboard(cachedRole);
                 });
     }
 
@@ -132,8 +170,13 @@ public class LoginActivity extends AppCompatActivity {
         }
     }
 
-    private void navigateToMain() {
-        Intent intent = new Intent(LoginActivity.this, MainActivity.class);
+    private void navigateToDashboard(String role) {
+        Intent intent;
+        if (UserRole.ADMIN.equalsIgnoreCase(role)) {
+            intent = new Intent(LoginActivity.this, AdminDashboardActivity.class);
+        } else {
+            intent = new Intent(LoginActivity.this, StudentDashboardActivity.class);
+        }
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         finish();

@@ -19,6 +19,9 @@
     <string name="register_title">Create Account</string>
     <string name="register_subtitle">Register to start using Studentology</string>
     <string name="name_hint">Full Name</string>
+    <string name="select_role_label">Select Account Role</string>
+    <string name="role_student">Student</string>
+    <string name="role_admin">Admin</string>
     <string name="confirm_password_hint">Confirm Password</string>
     <string name="btn_register">Sign Up</string>
     <string name="already_have_account">Already have an account? Sign In</string>
@@ -33,11 +36,27 @@
     <string name="reset_email_sent">Password reset email sent. Please check your inbox.</string>
     <string name="reset_email_failed">Failed to send reset email: %s</string>
 
-    <!-- Main / Home -->
+    <!-- Dashboards -->
+    <string name="student_dashboard_title">Student Portal</string>
+    <string name="admin_dashboard_title">Admin Control Panel</string>
+    <string name="role_badge_student">Role: Student</string>
+    <string name="role_badge_admin">Role: Admin</string>
     <string name="welcome_user">Welcome, %s!</string>
     <string name="user_email_label">Email: %s</string>
     <string name="user_uid_label">User ID: %s</string>
     <string name="btn_logout">Sign Out</string>
+
+    <!-- Student Features -->
+    <string name="feature_my_courses">My Courses</string>
+    <string name="feature_attendance">Attendance</string>
+    <string name="feature_grades">Grades &amp; Results</string>
+    <string name="feature_profile">Student Profile</string>
+
+    <!-- Admin Features -->
+    <string name="admin_manage_students">Manage Students</string>
+    <string name="admin_system_reports">System Reports</string>
+    <string name="admin_course_approvals">Course Approvals</string>
+    <string name="admin_settings">System Settings</string>
 
     <!-- Validation Errors -->
     <string name="error_invalid_email">Please enter a valid email address</string>

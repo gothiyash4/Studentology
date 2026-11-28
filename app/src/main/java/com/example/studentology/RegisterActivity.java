@@ -4,6 +4,8 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ProgressBar;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -13,6 +15,8 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.example.studentology.model.UserRole;
+import com.example.studentology.util.UserSessionManager;
 import com.example.studentology.util.ValidationUtils;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
@@ -20,15 +24,23 @@ import com.google.android.material.textfield.TextInputLayout;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.UserProfileChangeRequest;
+import com.google.firebase.firestore.FirebaseFirestore;
+
+import java.util.HashMap;
+import java.util.Map;
 
 public class RegisterActivity extends AppCompatActivity {
 
     private TextInputLayout tilName, tilEmailRegister, tilPasswordRegister, tilConfirmPassword;
     private TextInputEditText etName, etEmailRegister, etPasswordRegister, etConfirmPassword;
+    private RadioGroup rgRole;
+    private RadioButton rbStudent, rbAdmin;
     private MaterialButton btnRegister;
     private TextView tvLoginLink;
     private ProgressBar progressBarRegister;
+
     private FirebaseAuth mAuth;
+    private FirebaseFirestore mFirestore;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -43,6 +55,7 @@ public class RegisterActivity extends AppCompatActivity {
         });
 
         mAuth = FirebaseAuth.getInstance();
+        mFirestore = FirebaseFirestore.getInstance();
 
         initViews();
         setupListeners();
@@ -58,6 +71,10 @@ public class RegisterActivity extends AppCompatActivity {
         etEmailRegister = findViewById(R.id.etEmailRegister);
         etPasswordRegister = findViewById(R.id.etPasswordRegister);
         etConfirmPassword = findViewById(R.id.etConfirmPassword);
+
+        rgRole = findViewById(R.id.rgRole);
+        rbStudent = findViewById(R.id.rbStudent);
+        rbAdmin = findViewById(R.id.rbAdmin);
 
         btnRegister = findViewById(R.id.btnRegister);
         tvLoginLink = findViewById(R.id.tvLoginLink);
@@ -80,6 +97,7 @@ public class RegisterActivity extends AppCompatActivity {
         String email = etEmailRegister.getText() != null ? etEmailRegister.getText().toString().trim() : "";
         String password = etPasswordRegister.getText() != null ? etPasswordRegister.getText().toString().trim() : "";
         String confirmPassword = etConfirmPassword.getText() != null ? etConfirmPassword.getText().toString().trim() : "";
+        String selectedRole = rbAdmin.isChecked() ? UserRole.ADMIN : UserRole.STUDENT;
 
         boolean isValid = true;
 
@@ -117,15 +135,12 @@ public class RegisterActivity extends AppCompatActivity {
                             UserProfileChangeRequest profileUpdates = new UserProfileChangeRequest.Builder()
                                     .setDisplayName(name)
                                     .build();
-                            user.updateProfile(profileUpdates)
-                                    .addOnCompleteListener(profileTask -> {
-                                        setLoading(false);
-                                        Toast.makeText(RegisterActivity.this, R.string.registration_successful, Toast.LENGTH_SHORT).show();
-                                        navigateToMain();
-                                    });
+                            user.updateProfile(profileUpdates);
+
+                            saveUserToFirestore(user.getUid(), name, email, selectedRole);
                         } else {
                             setLoading(false);
-                            navigateToMain();
+                            navigateToDashboard(selectedRole);
                         }
                     } else {
                         setLoading(false);
@@ -135,6 +150,32 @@ public class RegisterActivity extends AppCompatActivity {
                                 getString(R.string.registration_failed, errorMessage),
                                 Toast.LENGTH_LONG).show();
                     }
+                });
+    }
+
+    private void saveUserToFirestore(String uid, String name, String email, String role) {
+        Map<String, Object> userData = new HashMap<>();
+        userData.put("uid", uid);
+        userData.put("name", name);
+        userData.put("email", email);
+        userData.put("role", role);
+        userData.put("createdAt", System.currentTimeMillis());
+
+        mFirestore.collection("users")
+                .document(uid)
+                .set(userData)
+                .addOnSuccessListener(aVoid -> {
+                    setLoading(false);
+                    UserSessionManager.saveUserRole(RegisterActivity.this, role);
+                    Toast.makeText(RegisterActivity.this, R.string.registration_successful, Toast.LENGTH_SHORT).show();
+                    navigateToDashboard(role);
+                })
+                .addOnFailureListener(e -> {
+                    setLoading(false);
+                    // Still navigate even if firestore write fails, using selected role
+                    UserSessionManager.saveUserRole(RegisterActivity.this, role);
+                    Toast.makeText(RegisterActivity.this, R.string.registration_successful, Toast.LENGTH_SHORT).show();
+                    navigateToDashboard(role);
                 });
     }
 
@@ -150,8 +191,13 @@ public class RegisterActivity extends AppCompatActivity {
         }
     }
 
-    private void navigateToMain() {
-        Intent intent = new Intent(RegisterActivity.this, MainActivity.class);
+    private void navigateToDashboard(String role) {
+        Intent intent;
+        if (UserRole.ADMIN.equalsIgnoreCase(role)) {
+            intent = new Intent(RegisterActivity.this, AdminDashboardActivity.class);
+        } else {
+            intent = new Intent(RegisterActivity.this, StudentDashboardActivity.class);
+        }
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         finish();
