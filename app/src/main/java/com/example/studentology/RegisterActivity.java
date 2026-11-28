@@ -9,6 +9,7 @@ import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -22,6 +23,8 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseAuthUserCollisionException;
+import com.google.firebase.auth.FirebaseAuthWeakPasswordException;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.UserProfileChangeRequest;
 import com.google.firebase.firestore.FirebaseFirestore;
@@ -144,13 +147,30 @@ public class RegisterActivity extends AppCompatActivity {
                         }
                     } else {
                         setLoading(false);
-                        String errorMessage = task.getException() != null ?
-                                task.getException().getMessage() : "Unknown error";
-                        Toast.makeText(RegisterActivity.this,
-                                getString(R.string.registration_failed, errorMessage),
-                                Toast.LENGTH_LONG).show();
+                        Exception exception = task.getException();
+                        handleRegistrationError(exception);
                     }
                 });
+    }
+
+    private void handleRegistrationError(Exception exception) {
+        String errorMsg = exception != null ? exception.getMessage() : "Unknown error";
+
+        if (exception instanceof FirebaseAuthUserCollisionException) {
+            tilEmailRegister.setError("This email address is already registered.");
+        } else if (exception instanceof FirebaseAuthWeakPasswordException) {
+            tilPasswordRegister.setError("Password is too weak. Please use at least 6 characters.");
+        } else if (errorMsg != null && (errorMsg.contains("disabled") || errorMsg.contains("CONFIGURATION_NOT_FOUND") || errorMsg.contains("OPERATOR_NOT_ALLOWED"))) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Enable Email/Password in Firebase")
+                    .setMessage("Email/Password Authentication is disabled in your Firebase Console.\n\nPlease go to Firebase Console -> Authentication -> Sign-in method, enable Email/Password, and click Save.")
+                    .setPositiveButton("OK", null)
+                    .show();
+        } else {
+            Toast.makeText(RegisterActivity.this,
+                    getString(R.string.registration_failed, errorMsg),
+                    Toast.LENGTH_LONG).show();
+        }
     }
 
     private void saveUserToFirestore(String uid, String name, String email, String role) {
@@ -161,19 +181,18 @@ public class RegisterActivity extends AppCompatActivity {
         userData.put("role", role);
         userData.put("createdAt", System.currentTimeMillis());
 
+        UserSessionManager.saveUserRole(RegisterActivity.this, role);
+
         mFirestore.collection("users")
                 .document(uid)
                 .set(userData)
                 .addOnSuccessListener(aVoid -> {
                     setLoading(false);
-                    UserSessionManager.saveUserRole(RegisterActivity.this, role);
                     Toast.makeText(RegisterActivity.this, R.string.registration_successful, Toast.LENGTH_SHORT).show();
                     navigateToDashboard(role);
                 })
                 .addOnFailureListener(e -> {
                     setLoading(false);
-                    // Still navigate even if firestore write fails, using selected role
-                    UserSessionManager.saveUserRole(RegisterActivity.this, role);
                     Toast.makeText(RegisterActivity.this, R.string.registration_successful, Toast.LENGTH_SHORT).show();
                     navigateToDashboard(role);
                 });
