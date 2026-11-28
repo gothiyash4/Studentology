@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "123456789012",
-    "project_id": "studentology-dev",
-    "storage_bucket": "studentology-dev.appspot.com"
+    "project_number": "636450813758",
+    "project_id": "studentology-25eed",
+    "storage_bucket": "studentology-25eed.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:123456789012:android:abcdef1234567890",
+        "mobilesdk_app_id": "1:636450813758:android:fc46d0d06d209173ec1e6f",
         "android_client_info": {
           "package_name": "com.example.studentology"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyDummyKeyForStudentologyDev"
+          "current_key": "AIzaSyChVLr9U5YnN98GdJJsqz8u3Le5-8HX1bM"
         }
       ],
       "services": {
