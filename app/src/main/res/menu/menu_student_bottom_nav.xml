@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_student_home"
+        android:icon="@drawable/ic_home"
+        android:title="@string/nav_home" />
+    <item
+        android:id="@+id/nav_student_courses"
+        android:icon="@drawable/ic_courses"
+        android:title="@string/nav_courses" />
+    <item
+        android:id="@+id/nav_student_grades"
+        android:icon="@drawable/ic_grades"
+        android:title="@string/nav_grades" />
+    <item
+        android:id="@+id/nav_student_profile"
+        android:icon="@drawable/ic_person"
+        android:title="@string/nav_profile" />
+</menu>

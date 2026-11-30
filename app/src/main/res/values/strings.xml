@@ -46,6 +46,14 @@
     <string name="user_uid_label">User ID: %s</string>
     <string name="btn_logout">Sign Out</string>
 
+    <!-- Bottom Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_courses">Courses</string>
+    <string name="nav_grades">Grades</string>
+    <string name="nav_profile">Profile</string>
+    <string name="nav_students">Students</string>
+    <string name="nav_approvals">Approvals</string>
+
     <!-- Student Features -->
     <string name="feature_my_courses">My Courses</string>
     <string name="feature_attendance">Attendance</string>

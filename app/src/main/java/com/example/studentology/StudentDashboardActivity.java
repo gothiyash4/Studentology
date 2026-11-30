@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.View;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
@@ -13,6 +14,7 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.studentology.util.UserSessionManager;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -20,6 +22,7 @@ import com.google.firebase.auth.FirebaseUser;
 public class StudentDashboardActivity extends AppCompatActivity {
 
     private FirebaseAuth mAuth;
+    private BottomNavigationView bottomNavStudent;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -27,9 +30,9 @@ public class StudentDashboardActivity extends AppCompatActivity {
         WindowCompat.enableEdgeToEdge(getWindow());
         setContentView(R.layout.activity_student_dashboard);
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.studentDashboardScroll), (v, insets) -> {
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.studentDashboardContainer), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0);
             return insets;
         });
 
@@ -46,6 +49,7 @@ public class StudentDashboardActivity extends AppCompatActivity {
         MaterialButton btnLogoutStudent = findViewById(R.id.btnLogoutStudent);
         View cardStudentInfo = findViewById(R.id.cardStudentInfo);
         View cardStudentProfile = findViewById(R.id.cardStudentProfile);
+        bottomNavStudent = findViewById(R.id.bottomNavStudent);
 
         String displayName = currentUser.getDisplayName();
         if (TextUtils.isEmpty(displayName)) {
@@ -66,6 +70,31 @@ public class StudentDashboardActivity extends AppCompatActivity {
             mAuth.signOut();
             UserSessionManager.clearSession(StudentDashboardActivity.this);
             navigateToLogin();
+        });
+
+        setupBottomNavigation();
+    }
+
+    private void setupBottomNavigation() {
+        if (bottomNavStudent == null) return;
+
+        bottomNavStudent.setSelectedItemId(R.id.nav_student_home);
+        bottomNavStudent.setOnItemSelectedListener(item -> {
+            int itemId = item.getItemId();
+            if (itemId == R.id.nav_student_home) {
+                return true;
+            } else if (itemId == R.id.nav_student_courses) {
+                Toast.makeText(StudentDashboardActivity.this, R.string.feature_my_courses, Toast.LENGTH_SHORT).show();
+                return true;
+            } else if (itemId == R.id.nav_student_grades) {
+                Toast.makeText(StudentDashboardActivity.this, R.string.feature_grades, Toast.LENGTH_SHORT).show();
+                return true;
+            } else if (itemId == R.id.nav_student_profile) {
+                Intent intent = new Intent(StudentDashboardActivity.this, ProfileActivity.class);
+                startActivity(intent);
+                return true;
+            }
+            return false;
         });
     }
 
