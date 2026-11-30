@@ -58,6 +58,14 @@
     <string name="admin_course_approvals">Course Approvals</string>
     <string name="admin_settings">System Settings</string>
 
+    <!-- Profile -->
+    <string name="profile_title">My Profile</string>
+    <string name="profile_subtitle">View and update your account details</string>
+    <string name="change_photo">Change Photo</string>
+    <string name="btn_save_profile">Save Changes</string>
+    <string name="profile_updated_success">Profile updated successfully!</string>
+    <string name="profile_update_failed">Failed to update profile: %s</string>
+
     <!-- Validation Errors -->
     <string name="error_invalid_email">Please enter a valid email address</string>
     <string name="error_invalid_password">Password must be at least 6 characters</string>

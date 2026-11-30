@@ -3,6 +3,7 @@ package com.example.studentology;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.view.View;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -43,6 +44,8 @@ public class StudentDashboardActivity extends AppCompatActivity {
         TextView tvWelcomeStudent = findViewById(R.id.tvWelcomeStudent);
         TextView tvStudentEmail = findViewById(R.id.tvStudentEmail);
         MaterialButton btnLogoutStudent = findViewById(R.id.btnLogoutStudent);
+        View cardStudentInfo = findViewById(R.id.cardStudentInfo);
+        View cardStudentProfile = findViewById(R.id.cardStudentProfile);
 
         String displayName = currentUser.getDisplayName();
         if (TextUtils.isEmpty(displayName)) {
@@ -50,6 +53,14 @@ public class StudentDashboardActivity extends AppCompatActivity {
         }
         tvWelcomeStudent.setText(getString(R.string.welcome_user, displayName));
         tvStudentEmail.setText(getString(R.string.user_email_label, currentUser.getEmail()));
+
+        View.OnClickListener openProfileListener = v -> {
+            Intent intent = new Intent(StudentDashboardActivity.this, ProfileActivity.class);
+            startActivity(intent);
+        };
+
+        if (cardStudentInfo != null) cardStudentInfo.setOnClickListener(openProfileListener);
+        if (cardStudentProfile != null) cardStudentProfile.setOnClickListener(openProfileListener);
 
         btnLogoutStudent.setOnClickListener(v -> {
             mAuth.signOut();
