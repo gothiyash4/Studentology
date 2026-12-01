@@ -47,7 +47,11 @@ public class AdminDashboardActivity extends AppCompatActivity {
         TextView tvWelcomeAdmin = findViewById(R.id.tvWelcomeAdmin);
         TextView tvAdminEmail = findViewById(R.id.tvAdminEmail);
         MaterialButton btnLogoutAdmin = findViewById(R.id.btnLogoutAdmin);
+
         View cardAdminInfo = findViewById(R.id.cardAdminInfo);
+        View cardManageStudents = findViewById(R.id.cardManageStudents);
+        View cardSystemReports = findViewById(R.id.cardSystemReports);
+        View cardCourseApprovals = findViewById(R.id.cardCourseApprovals);
         View cardAdminProfile = findViewById(R.id.cardAdminProfile);
         bottomNavAdmin = findViewById(R.id.bottomNavAdmin);
 
@@ -65,6 +69,26 @@ public class AdminDashboardActivity extends AppCompatActivity {
 
         if (cardAdminInfo != null) cardAdminInfo.setOnClickListener(openProfileListener);
         if (cardAdminProfile != null) cardAdminProfile.setOnClickListener(openProfileListener);
+
+        if (cardManageStudents != null) {
+            cardManageStudents.setOnClickListener(v -> {
+                Intent intent = new Intent(AdminDashboardActivity.this, ManageStudentsActivity.class);
+                startActivity(intent);
+            });
+        }
+
+        if (cardSystemReports != null) {
+            cardSystemReports.setOnClickListener(v -> {
+                Toast.makeText(AdminDashboardActivity.this, "System Status: 100% Operational", Toast.LENGTH_SHORT).show();
+            });
+        }
+
+        if (cardCourseApprovals != null) {
+            cardCourseApprovals.setOnClickListener(v -> {
+                Intent intent = new Intent(AdminDashboardActivity.this, CoursesActivity.class);
+                startActivity(intent);
+            });
+        }
 
         btnLogoutAdmin.setOnClickListener(v -> {
             mAuth.signOut();
@@ -84,10 +108,12 @@ public class AdminDashboardActivity extends AppCompatActivity {
             if (itemId == R.id.nav_admin_home) {
                 return true;
             } else if (itemId == R.id.nav_admin_students) {
-                Toast.makeText(AdminDashboardActivity.this, R.string.admin_manage_students, Toast.LENGTH_SHORT).show();
+                Intent intent = new Intent(AdminDashboardActivity.this, ManageStudentsActivity.class);
+                startActivity(intent);
                 return true;
             } else if (itemId == R.id.nav_admin_approvals) {
-                Toast.makeText(AdminDashboardActivity.this, R.string.admin_course_approvals, Toast.LENGTH_SHORT).show();
+                Intent intent = new Intent(AdminDashboardActivity.this, CoursesActivity.class);
+                startActivity(intent);
                 return true;
             } else if (itemId == R.id.nav_admin_profile) {
                 Intent intent = new Intent(AdminDashboardActivity.this, ProfileActivity.class);

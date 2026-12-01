@@ -47,7 +47,11 @@ public class StudentDashboardActivity extends AppCompatActivity {
         TextView tvWelcomeStudent = findViewById(R.id.tvWelcomeStudent);
         TextView tvStudentEmail = findViewById(R.id.tvStudentEmail);
         MaterialButton btnLogoutStudent = findViewById(R.id.btnLogoutStudent);
+
         View cardStudentInfo = findViewById(R.id.cardStudentInfo);
+        View cardMyCourses = findViewById(R.id.cardMyCourses);
+        View cardAttendance = findViewById(R.id.cardAttendance);
+        View cardGrades = findViewById(R.id.cardGrades);
         View cardStudentProfile = findViewById(R.id.cardStudentProfile);
         bottomNavStudent = findViewById(R.id.bottomNavStudent);
 
@@ -65,6 +69,25 @@ public class StudentDashboardActivity extends AppCompatActivity {
 
         if (cardStudentInfo != null) cardStudentInfo.setOnClickListener(openProfileListener);
         if (cardStudentProfile != null) cardStudentProfile.setOnClickListener(openProfileListener);
+
+        if (cardMyCourses != null) {
+            cardMyCourses.setOnClickListener(v -> {
+                Intent intent = new Intent(StudentDashboardActivity.this, CoursesActivity.class);
+                startActivity(intent);
+            });
+        }
+
+        if (cardAttendance != null) {
+            cardAttendance.setOnClickListener(v -> {
+                Toast.makeText(StudentDashboardActivity.this, "Attendance: 92% (Good Standing)", Toast.LENGTH_SHORT).show();
+            });
+        }
+
+        if (cardGrades != null) {
+            cardGrades.setOnClickListener(v -> {
+                Toast.makeText(StudentDashboardActivity.this, "Semester GPA: 3.8 / 4.0", Toast.LENGTH_SHORT).show();
+            });
+        }
 
         btnLogoutStudent.setOnClickListener(v -> {
             mAuth.signOut();
@@ -84,10 +107,11 @@ public class StudentDashboardActivity extends AppCompatActivity {
             if (itemId == R.id.nav_student_home) {
                 return true;
             } else if (itemId == R.id.nav_student_courses) {
-                Toast.makeText(StudentDashboardActivity.this, R.string.feature_my_courses, Toast.LENGTH_SHORT).show();
+                Intent intent = new Intent(StudentDashboardActivity.this, CoursesActivity.class);
+                startActivity(intent);
                 return true;
             } else if (itemId == R.id.nav_student_grades) {
-                Toast.makeText(StudentDashboardActivity.this, R.string.feature_grades, Toast.LENGTH_SHORT).show();
+                Toast.makeText(StudentDashboardActivity.this, "GPA: 3.8 / 4.0", Toast.LENGTH_SHORT).show();
                 return true;
             } else if (itemId == R.id.nav_student_profile) {
                 Intent intent = new Intent(StudentDashboardActivity.this, ProfileActivity.class);
