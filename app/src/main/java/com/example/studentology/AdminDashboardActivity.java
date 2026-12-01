@@ -18,6 +18,8 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.Query;
 
 public class AdminDashboardActivity extends AppCompatActivity {
 
@@ -120,6 +122,52 @@ public class AdminDashboardActivity extends AppCompatActivity {
         });
 
         setupBottomNavigation();
+        loadUpcomingEventsFromFirestore();
+    }
+
+    private void loadUpcomingEventsFromFirestore() {
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+        db.collection("events")
+            .orderBy("timestamp", Query.Direction.ASCENDING)
+            .limit(3)
+            .get()
+            .addOnSuccessListener(queryDocumentSnapshots -> {
+                if (queryDocumentSnapshots != null && !queryDocumentSnapshots.isEmpty()) {
+                    java.util.List<com.google.firebase.firestore.DocumentSnapshot> docs = queryDocumentSnapshots.getDocuments();
+                    for (int i = 0; i < docs.size() && i < 3; i++) {
+                        com.google.firebase.firestore.DocumentSnapshot doc = docs.get(i);
+                        String title = doc.getString("title");
+                        String date = doc.getString("date");
+                        String location = doc.getString("location");
+
+                        if (i == 0) {
+                            TextView tvTitle = findViewById(R.id.adminTvEventTitle1);
+                            TextView tvDate = findViewById(R.id.adminTvEventDate1);
+                            TextView tvLoc = findViewById(R.id.adminTvEventLocation1);
+                            if (tvTitle != null && title != null) tvTitle.setText(title);
+                            if (tvDate != null && date != null) tvDate.setText(date);
+                            if (tvLoc != null && location != null) tvLoc.setText(location);
+                        } else if (i == 1) {
+                            TextView tvTitle = findViewById(R.id.adminTvEventTitle2);
+                            TextView tvDate = findViewById(R.id.adminTvEventDate2);
+                            TextView tvLoc = findViewById(R.id.adminTvEventLocation2);
+                            if (tvTitle != null && title != null) tvTitle.setText(title);
+                            if (tvDate != null && date != null) tvDate.setText(date);
+                            if (tvLoc != null && location != null) tvLoc.setText(location);
+                        } else if (i == 2) {
+                            TextView tvTitle = findViewById(R.id.adminTvEventTitle3);
+                            TextView tvDate = findViewById(R.id.adminTvEventDate3);
+                            TextView tvLoc = findViewById(R.id.adminTvEventLocation3);
+                            if (tvTitle != null && title != null) tvTitle.setText(title);
+                            if (tvDate != null && date != null) tvDate.setText(date);
+                            if (tvLoc != null && location != null) tvLoc.setText(location);
+                        }
+                    }
+                }
+            })
+            .addOnFailureListener(e -> {
+                // Keep default local values if offline
+            });
     }
 
     private void setupBottomNavigation() {

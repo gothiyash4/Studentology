@@ -317,6 +317,7 @@
                         android:padding="8dp">
 
                         <TextView
+                            android:id="@+id/tvEventTitle1"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/event_1_title"
@@ -331,6 +332,7 @@
                             android:orientation="horizontal">
 
                             <TextView
+                                android:id="@+id/tvEventDate1"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
@@ -339,6 +341,7 @@
                                 android:textSize="12sp" />
 
                             <TextView
+                                android:id="@+id/tvEventLocation1"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/event_1_location"
@@ -366,6 +369,7 @@
                         android:padding="8dp">
 
                         <TextView
+                            android:id="@+id/tvEventTitle2"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/event_2_title"
@@ -380,6 +384,7 @@
                             android:orientation="horizontal">
 
                             <TextView
+                                android:id="@+id/tvEventDate2"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
@@ -388,6 +393,7 @@
                                 android:textSize="12sp" />
 
                             <TextView
+                                android:id="@+id/tvEventLocation2"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/event_2_location"
@@ -415,6 +421,7 @@
                         android:padding="8dp">
 
                         <TextView
+                            android:id="@+id/tvEventTitle3"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/event_3_title"
@@ -429,6 +436,7 @@
                             android:orientation="horizontal">
 
                             <TextView
+                                android:id="@+id/tvEventDate3"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
@@ -437,6 +445,7 @@
                                 android:textSize="12sp" />
 
                             <TextView
+                                android:id="@+id/tvEventLocation3"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/event_3_location"
