@@ -79,4 +79,18 @@
     <string name="error_invalid_password">Password must be at least 6 characters</string>
     <string name="error_invalid_name">Please enter your full name (at least 2 characters)</string>
     <string name="error_password_mismatch">Passwords do not match</string>
+
+    <!-- Upcoming Events -->
+    <string name="upcoming_events_title">Upcoming Events &amp; Schedule</string>
+    <string name="event_1_title">Midterm Examination Week</string>
+    <string name="event_1_date">Oct 25 - Oct 29, 2025</string>
+    <string name="event_1_location">Main Examination Hall</string>
+
+    <string name="event_2_title">Campus Tech Symposium</string>
+    <string name="event_2_date">Nov 05, 2025 • 10:00 AM</string>
+    <string name="event_2_location">Auditorium B</string>
+
+    <string name="event_3_title">Course Registration Deadline</string>
+    <string name="event_3_date">Nov 15, 2025 • 11:59 PM</string>
+    <string name="event_3_location">Online Portal</string>
 </resources>

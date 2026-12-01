@@ -55,12 +55,35 @@ public class AdminDashboardActivity extends AppCompatActivity {
         View cardAdminProfile = findViewById(R.id.cardAdminProfile);
         bottomNavAdmin = findViewById(R.id.bottomNavAdmin);
 
-        String displayName = currentUser.getDisplayName();
-        if (TextUtils.isEmpty(displayName)) {
-            displayName = "Admin";
+        String rawName = currentUser.getDisplayName();
+        final String displayName = TextUtils.isEmpty(rawName) ? "Admin" : rawName;
+
+        java.util.Calendar calendar = java.util.Calendar.getInstance();
+        int hour = calendar.get(java.util.Calendar.HOUR_OF_DAY);
+        String timeGreeting;
+        if (hour >= 5 && hour < 12) {
+            timeGreeting = "Good morning, " + displayName + "!";
+        } else if (hour >= 12 && hour < 17) {
+            timeGreeting = "Good afternoon, " + displayName + "!";
+        } else {
+            timeGreeting = "Good evening, " + displayName + "!";
         }
-        tvWelcomeAdmin.setText(getString(R.string.welcome_user, displayName));
+        tvWelcomeAdmin.setText(timeGreeting);
         tvAdminEmail.setText(getString(R.string.user_email_label, currentUser.getEmail()));
+
+        View adminEventItem1 = findViewById(R.id.adminEventItem1);
+        View adminEventItem2 = findViewById(R.id.adminEventItem2);
+        View adminEventItem3 = findViewById(R.id.adminEventItem3);
+
+        if (adminEventItem1 != null) {
+            adminEventItem1.setOnClickListener(v -> Toast.makeText(this, "Schedule: Midterm Examination Week (Oct 25-29)", Toast.LENGTH_SHORT).show());
+        }
+        if (adminEventItem2 != null) {
+            adminEventItem2.setOnClickListener(v -> Toast.makeText(this, "Schedule: Campus Tech Symposium (Nov 05)", Toast.LENGTH_SHORT).show());
+        }
+        if (adminEventItem3 != null) {
+            adminEventItem3.setOnClickListener(v -> Toast.makeText(this, "Schedule: Course Registration Deadline (Nov 15)", Toast.LENGTH_SHORT).show());
+        }
 
         View.OnClickListener openProfileListener = v -> {
             Intent intent = new Intent(AdminDashboardActivity.this, ProfileActivity.class);

@@ -55,12 +55,35 @@ public class StudentDashboardActivity extends AppCompatActivity {
         View cardStudentProfile = findViewById(R.id.cardStudentProfile);
         bottomNavStudent = findViewById(R.id.bottomNavStudent);
 
-        String displayName = currentUser.getDisplayName();
-        if (TextUtils.isEmpty(displayName)) {
-            displayName = "Student";
+        String rawName = currentUser.getDisplayName();
+        final String displayName = TextUtils.isEmpty(rawName) ? "Student" : rawName;
+
+        java.util.Calendar calendar = java.util.Calendar.getInstance();
+        int hour = calendar.get(java.util.Calendar.HOUR_OF_DAY);
+        String timeGreeting;
+        if (hour >= 5 && hour < 12) {
+            timeGreeting = "Good morning, " + displayName + "!";
+        } else if (hour >= 12 && hour < 17) {
+            timeGreeting = "Good afternoon, " + displayName + "!";
+        } else {
+            timeGreeting = "Good evening, " + displayName + "!";
         }
-        tvWelcomeStudent.setText(getString(R.string.welcome_user, displayName));
+        tvWelcomeStudent.setText(timeGreeting);
         tvStudentEmail.setText(getString(R.string.user_email_label, currentUser.getEmail()));
+
+        View eventItem1 = findViewById(R.id.eventItem1);
+        View eventItem2 = findViewById(R.id.eventItem2);
+        View eventItem3 = findViewById(R.id.eventItem3);
+
+        if (eventItem1 != null) {
+            eventItem1.setOnClickListener(v -> Toast.makeText(this, "Event: Midterm Examination Week (Oct 25-29)", Toast.LENGTH_SHORT).show());
+        }
+        if (eventItem2 != null) {
+            eventItem2.setOnClickListener(v -> Toast.makeText(this, "Event: Campus Tech Symposium (Nov 05)", Toast.LENGTH_SHORT).show());
+        }
+        if (eventItem3 != null) {
+            eventItem3.setOnClickListener(v -> Toast.makeText(this, "Event: Course Registration Deadline (Nov 15)", Toast.LENGTH_SHORT).show());
+        }
 
         View.OnClickListener openProfileListener = v -> {
             Intent intent = new Intent(StudentDashboardActivity.this, ProfileActivity.class);
