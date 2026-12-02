@@ -58,6 +58,11 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".BooksActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".ManageStudentsActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />

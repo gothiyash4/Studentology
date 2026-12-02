@@ -93,4 +93,8 @@
     <string name="event_3_title">Course Registration Deadline</string>
     <string name="event_3_date">Nov 15, 2025 • 11:59 PM</string>
     <string name="event_3_location">Online Portal</string>
+
+    <!-- Books -->
+    <string name="books_activity_title">Library &amp; Textbooks</string>
+    <string name="books_activity_subtitle">Explore course books, reference materials, authors and categories</string>
 </resources>
