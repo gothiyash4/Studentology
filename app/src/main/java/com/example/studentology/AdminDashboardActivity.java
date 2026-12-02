@@ -92,6 +92,14 @@ public class AdminDashboardActivity extends AppCompatActivity {
             startActivity(intent);
         };
 
+        View cardLibrary = findViewById(R.id.cardLibrary);
+        if (cardLibrary != null) {
+            cardLibrary.setOnClickListener(v -> {
+                Intent intent = new Intent(AdminDashboardActivity.this, BooksActivity.class);
+                startActivity(intent);
+            });
+        }
+
         if (cardAdminInfo != null) cardAdminInfo.setOnClickListener(openProfileListener);
         if (cardAdminProfile != null) cardAdminProfile.setOnClickListener(openProfileListener);
 

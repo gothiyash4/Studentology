@@ -92,6 +92,14 @@ public class StudentDashboardActivity extends AppCompatActivity {
             startActivity(intent);
         };
 
+        View cardLibrary = findViewById(R.id.cardLibrary);
+        if (cardLibrary != null) {
+            cardLibrary.setOnClickListener(v -> {
+                Intent intent = new Intent(StudentDashboardActivity.this, BooksActivity.class);
+                startActivity(intent);
+            });
+        }
+
         if (cardStudentInfo != null) cardStudentInfo.setOnClickListener(openProfileListener);
         if (cardStudentProfile != null) cardStudentProfile.setOnClickListener(openProfileListener);
 
