@@ -5,16 +5,22 @@ import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.Gravity;
+import android.view.View;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.example.studentology.model.UserRole;
+import com.example.studentology.util.UserSessionManager;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
@@ -29,13 +35,20 @@ public class BooksActivity extends AppCompatActivity {
         String title;
         String author;
         String category;
+        boolean isAvailable;
         String status;
 
-        Book(String title, String author, String category, String status) {
+        Book(String title, String author, String category, boolean isAvailable) {
             this.title = title;
             this.author = author;
             this.category = category;
-            this.status = status;
+            this.isAvailable = isAvailable;
+            this.status = isAvailable ? "Available in Library" : "Issued / Checked Out";
+        }
+
+        public void toggleBorrowStatus() {
+            this.isAvailable = !this.isAvailable;
+            this.status = this.isAvailable ? "Available in Library" : "Issued / Checked Out";
         }
     }
 
@@ -43,6 +56,7 @@ public class BooksActivity extends AppCompatActivity {
     private LinearLayout containerBooksList;
     private TextInputEditText etSearchBooks;
     private ChipGroup chipGroupCategories;
+    private MaterialButton btnAddBook;
 
     private String currentQuery = "";
     private String currentCategory = "All";
@@ -62,6 +76,7 @@ public class BooksActivity extends AppCompatActivity {
         containerBooksList = findViewById(R.id.containerBooksList);
         etSearchBooks = findViewById(R.id.etSearchBooks);
         chipGroupCategories = findViewById(R.id.chipGroupCategories);
+        btnAddBook = findViewById(R.id.btnAddBook);
 
         initializeBooks();
         setupListeners();
@@ -69,12 +84,12 @@ public class BooksActivity extends AppCompatActivity {
     }
 
     private void initializeBooks() {
-        allBooks.add(new Book("Clean Code: A Handbook of Agile Software Craftsmanship", "Robert C. Martin", "Software", "Available in Library"));
-        allBooks.add(new Book("Database System Concepts", "Abraham Silberschatz, Henry F. Korth", "Database", "Issued / Checked Out"));
-        allBooks.add(new Book("Artificial Intelligence: A Modern Approach", "Stuart Russell and Peter Norvig", "AI & ML", "Available in Library"));
-        allBooks.add(new Book("Android Programming: The Big Nerd Ranch Guide", "Bill Phillips, Chris Stewart", "Mobile Dev", "Available in Library"));
-        allBooks.add(new Book("Design Patterns: Elements of Reusable Object-Oriented Software", "Erich Gamma, Richard Helm", "Software", "Available in Library"));
-        allBooks.add(new Book("SQL in 10 Minutes, Sams Teach Yourself", "Ben Forta", "Database", "Available in Library"));
+        allBooks.add(new Book("Clean Code: A Handbook of Agile Software Craftsmanship", "Robert C. Martin", "Software", true));
+        allBooks.add(new Book("Database System Concepts", "Abraham Silberschatz, Henry F. Korth", "Database", false));
+        allBooks.add(new Book("Artificial Intelligence: A Modern Approach", "Stuart Russell and Peter Norvig", "AI & ML", true));
+        allBooks.add(new Book("Android Programming: The Big Nerd Ranch Guide", "Bill Phillips, Chris Stewart", "Mobile Dev", true));
+        allBooks.add(new Book("Design Patterns: Elements of Reusable Object-Oriented Software", "Erich Gamma, Richard Helm", "Software", true));
+        allBooks.add(new Book("SQL in 10 Minutes, Sams Teach Yourself", "Ben Forta", "Database", true));
     }
 
     private void setupListeners() {
@@ -99,6 +114,60 @@ public class BooksActivity extends AppCompatActivity {
                 filterAndDisplayBooks();
             }
         });
+
+        if (btnAddBook != null) {
+            String role = UserSessionManager.getUserRole(this);
+            boolean isAdmin = UserRole.ADMIN.equalsIgnoreCase(role);
+            if (isAdmin) {
+                btnAddBook.setVisibility(View.VISIBLE);
+                btnAddBook.setOnClickListener(v -> showAddBookDialog());
+            } else {
+                btnAddBook.setVisibility(View.GONE);
+            }
+        }
+    }
+
+    private void showAddBookDialog() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Add New Book");
+
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        int padding = (int) (20 * getResources().getDisplayMetrics().density);
+        layout.setPadding(padding, padding, padding, padding);
+
+        final EditText etTitle = new EditText(this);
+        etTitle.setHint("Book Title");
+        layout.addView(etTitle);
+
+        final EditText etAuthor = new EditText(this);
+        etAuthor.setHint("Author Name");
+        layout.addView(etAuthor);
+
+        final EditText etCategory = new EditText(this);
+        etCategory.setHint("Category (Software, Database, AI & ML, Mobile Dev)");
+        layout.addView(etCategory);
+
+        builder.setView(layout);
+
+        builder.setPositiveButton("Add", (dialog, which) -> {
+            String title = etTitle.getText().toString().trim();
+            String author = etAuthor.getText().toString().trim();
+            String rawCategory = etCategory.getText().toString().trim();
+            String category = TextUtils.isEmpty(rawCategory) ? "Software" : rawCategory;
+
+            if (TextUtils.isEmpty(title) || TextUtils.isEmpty(author)) {
+                Toast.makeText(this, "Title and Author cannot be empty", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            allBooks.add(0, new Book(title, author, category, true));
+            Toast.makeText(this, "Book added successfully!", Toast.LENGTH_SHORT).show();
+            filterAndDisplayBooks();
+        });
+
+        builder.setNegativeButton("Cancel", (dialog, which) -> dialog.dismiss());
+        builder.show();
     }
 
     private void filterAndDisplayBooks() {
@@ -175,7 +244,7 @@ public class BooksActivity extends AppCompatActivity {
                 (int) (10 * getResources().getDisplayMetrics().density),
                 (int) (4 * getResources().getDisplayMetrics().density)
         );
-        boolean isSoftwareOrAi = book.category.equals("Software") || book.category.equals("AI & ML") || book.category.equals("Mobile Dev");
+        boolean isSoftwareOrAi = book.category.equalsIgnoreCase("Software") || book.category.equalsIgnoreCase("AI & ML") || book.category.equalsIgnoreCase("Mobile Dev");
         tvCategoryBadge.setBackgroundColor(getResources().getColor(isSoftwareOrAi ? R.color.student_badge_bg : R.color.admin_badge_bg));
         tvCategoryBadge.setTextColor(getResources().getColor(isSoftwareOrAi ? R.color.student_badge_text : R.color.admin_badge_text));
         header.addView(tvCategoryBadge);
@@ -195,14 +264,39 @@ public class BooksActivity extends AppCompatActivity {
         tvStatus.setText("Status: " + book.status);
         tvStatus.setTextSize(12);
         tvStatus.setTypeface(null, android.graphics.Typeface.BOLD);
-        tvStatus.setTextColor(getResources().getColor(book.status.contains("Available") ? R.color.secondary_teal : R.color.admin_badge_text));
+        tvStatus.setTextColor(getResources().getColor(book.isAvailable ? R.color.secondary_teal : R.color.admin_badge_text));
         tvStatus.setPadding(0, (int) (4 * getResources().getDisplayMetrics().density), 0, 0);
         inner.addView(tvStatus);
 
+        // Action Button for Borrow / Return
+        MaterialButton btnAction = new MaterialButton(this);
+        LinearLayout.LayoutParams btnParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        btnParams.topMargin = (int) (12 * getResources().getDisplayMetrics().density);
+        btnAction.setLayoutParams(btnParams);
+        btnAction.setText(book.isAvailable ? "Borrow Book" : "Return Book");
+        btnAction.setTextSize(12);
+        btnAction.setCornerRadius(10 * (int) getResources().getDisplayMetrics().density);
+
+        if (book.isAvailable) {
+            btnAction.setBackgroundColor(getResources().getColor(R.color.primary_blue_light));
+        } else {
+            btnAction.setBackgroundColor(getResources().getColor(R.color.admin_badge_text));
+        }
+
+        btnAction.setOnClickListener(v -> {
+            boolean wasAvailable = book.isAvailable;
+            book.toggleBorrowStatus();
+            String msg = wasAvailable ? "Successfully borrowed: " + book.title : "Successfully returned: " + book.title;
+            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+            filterAndDisplayBooks();
+        });
+
+        inner.addView(btnAction);
+
         card.addView(inner);
-
-        card.setOnClickListener(v -> Toast.makeText(this, "Selected: " + book.title, Toast.LENGTH_SHORT).show());
-
         return card;
     }
 }

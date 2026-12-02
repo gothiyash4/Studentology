@@ -33,11 +33,23 @@
             android:textColor="@color/text_secondary"
             android:textSize="14sp" />
 
+        <!-- Add Book Button -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAddBook"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="16dp"
+            android:text="+ Add New Book"
+            android:textColor="@color/primary_blue_light"
+            app:cornerRadius="12dp"
+            app:strokeColor="@color/primary_blue_light" />
+
         <!-- Search Bar -->
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="12dp"
             app:boxBackgroundColor="@color/surface_card"
             app:boxBackgroundMode="outline"
             app:boxCornerRadiusBottomEnd="14dp"
