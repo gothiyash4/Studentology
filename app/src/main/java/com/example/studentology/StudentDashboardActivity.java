@@ -100,6 +100,14 @@ public class StudentDashboardActivity extends AppCompatActivity {
             });
         }
 
+        View cardMarketplace = findViewById(R.id.cardMarketplace);
+        if (cardMarketplace != null) {
+            cardMarketplace.setOnClickListener(v -> {
+                Intent intent = new Intent(StudentDashboardActivity.this, ListingsActivity.class);
+                startActivity(intent);
+            });
+        }
+
         if (cardStudentInfo != null) cardStudentInfo.setOnClickListener(openProfileListener);
         if (cardStudentProfile != null) cardStudentProfile.setOnClickListener(openProfileListener);
 

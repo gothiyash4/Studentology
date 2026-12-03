@@ -100,6 +100,14 @@ public class AdminDashboardActivity extends AppCompatActivity {
             });
         }
 
+        View cardMarketplace = findViewById(R.id.cardMarketplace);
+        if (cardMarketplace != null) {
+            cardMarketplace.setOnClickListener(v -> {
+                Intent intent = new Intent(AdminDashboardActivity.this, ListingsActivity.class);
+                startActivity(intent);
+            });
+        }
+
         if (cardAdminInfo != null) cardAdminInfo.setOnClickListener(openProfileListener);
         if (cardAdminProfile != null) cardAdminProfile.setOnClickListener(openProfileListener);
 
