@@ -10,6 +10,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.example.studentology.util.BorrowHistoryLogger;
 import com.google.android.material.button.MaterialButton;
 
 public class BookDetailsActivity extends AppCompatActivity {
@@ -61,10 +62,13 @@ public class BookDetailsActivity extends AppCompatActivity {
         updateBorrowButtonState(btnDetailBorrow, tvDetailStatus, availableState[0]);
 
         btnDetailBorrow.setOnClickListener(v -> {
+            boolean wasAvailable = availableState[0];
             availableState[0] = !availableState[0];
             String newStatus = availableState[0] ? "Available in Library" : "Issued / Checked Out";
             tvDetailStatus.setText("Status: " + newStatus);
             updateBorrowButtonState(btnDetailBorrow, tvDetailStatus, availableState[0]);
+
+            BorrowHistoryLogger.logAction(this, title, wasAvailable);
 
             String msg = availableState[0] ? "Successfully returned: " + title : "Successfully borrowed: " + title;
             Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();

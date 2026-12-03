@@ -20,6 +20,7 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.studentology.model.UserRole;
+import com.example.studentology.util.BorrowHistoryLogger;
 import com.example.studentology.util.UserSessionManager;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
@@ -302,6 +303,7 @@ public class BooksActivity extends AppCompatActivity {
         btnAction.setOnClickListener(v -> {
             boolean wasAvailable = book.isAvailable;
             book.toggleBorrowStatus();
+            BorrowHistoryLogger.logAction(this, book.title, wasAvailable);
             String msg = wasAvailable ? "Successfully borrowed: " + book.title : "Successfully returned: " + book.title;
             Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
             filterAndDisplayBooks();
