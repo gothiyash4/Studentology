@@ -1,5 +1,6 @@
 package com.example.studentology;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextUtils;
@@ -37,13 +38,17 @@ public class BooksActivity extends AppCompatActivity {
         String category;
         boolean isAvailable;
         String status;
+        String rating;
+        String description;
 
-        Book(String title, String author, String category, boolean isAvailable) {
+        Book(String title, String author, String category, boolean isAvailable, String rating, String description) {
             this.title = title;
             this.author = author;
             this.category = category;
             this.isAvailable = isAvailable;
             this.status = isAvailable ? "Available in Library" : "Issued / Checked Out";
+            this.rating = rating;
+            this.description = description;
         }
 
         public void toggleBorrowStatus() {
@@ -84,12 +89,12 @@ public class BooksActivity extends AppCompatActivity {
     }
 
     private void initializeBooks() {
-        allBooks.add(new Book("Clean Code: A Handbook of Agile Software Craftsmanship", "Robert C. Martin", "Software", true));
-        allBooks.add(new Book("Database System Concepts", "Abraham Silberschatz, Henry F. Korth", "Database", false));
-        allBooks.add(new Book("Artificial Intelligence: A Modern Approach", "Stuart Russell and Peter Norvig", "AI & ML", true));
-        allBooks.add(new Book("Android Programming: The Big Nerd Ranch Guide", "Bill Phillips, Chris Stewart", "Mobile Dev", true));
-        allBooks.add(new Book("Design Patterns: Elements of Reusable Object-Oriented Software", "Erich Gamma, Richard Helm", "Software", true));
-        allBooks.add(new Book("SQL in 10 Minutes, Sams Teach Yourself", "Ben Forta", "Database", true));
+        allBooks.add(new Book("Clean Code: A Handbook of Agile Software Craftsmanship", "Robert C. Martin", "Software", true, "★ 4.9 / 5.0 (310 reviews)", "Even bad code can function. But if code isn't clean, it can bring a development organization to its knees. Every year, countless hours and significant resources are lost because of poorly written code. But it doesn't have to be that way. Noted software expert Robert C. Martin presents a revolutionary paradigm with Clean Code."));
+        allBooks.add(new Book("Database System Concepts", "Abraham Silberschatz, Henry F. Korth", "Database", false, "★ 4.6 / 5.0 (195 reviews)", "Database System Concepts by Silberschatz, Korth and Sudarshan is one of the foundational texts on database management systems. It presents fundamental concepts of database management, focusing on database design, database languages, and database system implementation."));
+        allBooks.add(new Book("Artificial Intelligence: A Modern Approach", "Stuart Russell and Peter Norvig", "AI & ML", true, "★ 4.8 / 5.0 (420 reviews)", "The authoritative, most widely used AI textbook in the world. Artificial Intelligence: A Modern Approach, 4th Edition, uses a general concept of intelligent agents to explore the vast and exciting field of artificial intelligence."));
+        allBooks.add(new Book("Android Programming: The Big Nerd Ranch Guide", "Bill Phillips, Chris Stewart", "Mobile Dev", true, "★ 4.7 / 5.0 (250 reviews)", "Android Programming: The Big Nerd Ranch Guide is an introductory guide for Android developers based on Android Bootcamp courses. Through clear explanations and hands-on coding examples, you'll learn how to build apps using Android Studio, Kotlin, and modern Jetpack libraries."));
+        allBooks.add(new Book("Design Patterns: Elements of Reusable Object-Oriented Software", "Erich Gamma, Richard Helm", "Software", true, "★ 4.9 / 5.0 (510 reviews)", "Capturing a wealth of experience about the design of object-oriented software, four top-notch designers present a catalog of simple and succinct solutions to commonly occurring design problems."));
+        allBooks.add(new Book("SQL in 10 Minutes, Sams Teach Yourself", "Ben Forta", "Database", true, "★ 4.5 / 5.0 (110 reviews)", "Sams Teach Yourself SQL in 10 Minutes offers straightforward, practical answers when you need fast results. By working through the 10-minute lessons, you'll learn all the essentials you need to know to write SQL queries."));
     }
 
     private void setupListeners() {
@@ -161,7 +166,7 @@ public class BooksActivity extends AppCompatActivity {
                 return;
             }
 
-            allBooks.add(0, new Book(title, author, category, true));
+            allBooks.add(0, new Book(title, author, category, true, "★ 4.5 / 5.0 (1 review)", "Newly added academic reference text for " + category + "."));
             Toast.makeText(this, "Book added successfully!", Toast.LENGTH_SHORT).show();
             filterAndDisplayBooks();
         });
@@ -259,6 +264,14 @@ public class BooksActivity extends AppCompatActivity {
         tvAuthor.setPadding(0, (int) (6 * getResources().getDisplayMetrics().density), 0, 0);
         inner.addView(tvAuthor);
 
+        TextView tvRating = new TextView(this);
+        tvRating.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        tvRating.setText(book.rating);
+        tvRating.setTextSize(12);
+        tvRating.setTextColor(getResources().getColor(R.color.text_primary));
+        tvRating.setPadding(0, (int) (2 * getResources().getDisplayMetrics().density), 0, 0);
+        inner.addView(tvRating);
+
         TextView tvStatus = new TextView(this);
         tvStatus.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         tvStatus.setText("Status: " + book.status);
@@ -295,6 +308,19 @@ public class BooksActivity extends AppCompatActivity {
         });
 
         inner.addView(btnAction);
+
+        // Clicking card opens BookDetailsActivity
+        card.setOnClickListener(v -> {
+            Intent intent = new Intent(this, BookDetailsActivity.class);
+            intent.putExtra("title", book.title);
+            intent.putExtra("author", book.author);
+            intent.putExtra("category", book.category);
+            intent.putExtra("status", book.status);
+            intent.putExtra("isAvailable", book.isAvailable);
+            intent.putExtra("rating", book.rating);
+            intent.putExtra("description", book.description);
+            startActivity(intent);
+        });
 
         card.addView(inner);
         return card;
