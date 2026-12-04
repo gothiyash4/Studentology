@@ -1,7 +1,9 @@
 package com.example.studentology;
 
 import android.os.Bundle;
+import android.text.Editable;
 import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -17,17 +19,48 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.textfield.TextInputEditText;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.Query;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 public class ListingsActivity extends AppCompatActivity {
 
+    private static class Listing {
+        String title;
+        String price;
+        String condition;
+        String imageUrl;
+        String sellerEmail;
+
+        Listing(String title, String price, String condition, String imageUrl, String sellerEmail) {
+            this.title = title;
+            this.price = price;
+            this.condition = condition;
+            this.imageUrl = imageUrl;
+            this.sellerEmail = sellerEmail;
+        }
+    }
+
+    private final List<Listing> allListings = new ArrayList<>();
     private LinearLayout containerListings;
+    private TextInputEditText etSearchListings;
+    private ChipGroup chipGroupConditions;
     private FirebaseFirestore db;
     private FirebaseUser currentUser;
+
+    private String currentQuery = "";
+    private String currentCondition = "All Conditions";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -45,11 +78,38 @@ public class ListingsActivity extends AppCompatActivity {
         currentUser = FirebaseAuth.getInstance().getCurrentUser();
 
         containerListings = findViewById(R.id.containerListings);
+        etSearchListings = findViewById(R.id.etSearchListings);
+        chipGroupConditions = findViewById(R.id.chipGroupConditions);
         MaterialButton btnAddListing = findViewById(R.id.btnAddListing);
 
         btnAddListing.setOnClickListener(v -> showAddListingDialog());
+        setupListeners();
 
         loadListings();
+    }
+
+    private void setupListeners() {
+        etSearchListings.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                currentQuery = s != null ? s.toString().trim() : "";
+                filterAndDisplayListings();
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {}
+        });
+
+        chipGroupConditions.setOnCheckedChangeListener((group, checkedId) -> {
+            Chip chip = group.findViewById(checkedId);
+            if (chip != null) {
+                currentCondition = chip.getText().toString();
+                filterAndDisplayListings();
+            }
+        });
     }
 
     private void showAddListingDialog() {
@@ -93,7 +153,7 @@ public class ListingsActivity extends AppCompatActivity {
 
             String email = currentUser != null && currentUser.getEmail() != null ? currentUser.getEmail() : "student@example.com";
 
-            java.util.Map<String, Object> listing = new java.util.HashMap<>();
+            Map<String, Object> listing = new HashMap<>();
             listing.put("title", title);
             listing.put("price", price);
             listing.put("condition", condition);
@@ -116,40 +176,83 @@ public class ListingsActivity extends AppCompatActivity {
 
     private void loadListings() {
         db.collection("listings")
-                .orderBy("timestamp", com.google.firebase.firestore.Query.Direction.DESCENDING)
+                .orderBy("timestamp", Query.Direction.DESCENDING)
                 .get()
                 .addOnSuccessListener(queryDocumentSnapshots -> {
-                    if (containerListings == null) return;
-                    containerListings.removeAllViews();
+                    allListings.clear();
+                    if (queryDocumentSnapshots != null && !queryDocumentSnapshots.isEmpty()) {
+                        for (QueryDocumentSnapshot doc : queryDocumentSnapshots) {
+                            String title = doc.getString("title");
+                            String price = doc.getString("price");
+                            String condition = doc.getString("condition");
+                            String imageUrl = doc.getString("imageUrl");
+                            String sellerEmail = doc.getString("sellerEmail");
 
-                    if (queryDocumentSnapshots.isEmpty()) {
-                        TextView tvEmpty = new TextView(this);
-                        tvEmpty.setText("No listings found. Be the first to post one!");
-                        tvEmpty.setTextColor(getResources().getColor(R.color.text_secondary));
-                        tvEmpty.setGravity(Gravity.CENTER);
-                        tvEmpty.setPadding(0, 40, 0, 40);
-                        containerListings.addView(tvEmpty);
+                            allListings.add(new Listing(title, price, condition, imageUrl, sellerEmail));
+                        }
+                    } else {
+                        seedDefaultListings();
                         return;
                     }
-
-                    for (QueryDocumentSnapshot doc : queryDocumentSnapshots) {
-                        String title = doc.getString("title");
-                        String price = doc.getString("price");
-                        String condition = doc.getString("condition");
-                        String imageUrl = doc.getString("imageUrl");
-                        String sellerEmail = doc.getString("sellerEmail");
-
-                        MaterialCardView card = createListingCard(title, price, condition, imageUrl, sellerEmail);
-                        containerListings.addView(card);
-                    }
+                    filterAndDisplayListings();
                 })
                 .addOnFailureListener(e -> {
-                    // Fallback sample data if offline
-                    if (containerListings != null && containerListings.getChildCount() == 0) {
-                        containerListings.addView(createListingCard("Advanced Calculus 8th Edition", "$45.00", "Like New", "", "student1@example.com"));
-                        containerListings.addView(createGraphingCalculatorCard());
+                    if (allListings.isEmpty()) {
+                        allListings.add(new Listing("Advanced Calculus 8th Edition", "$45.00", "Like New", "", "student1@example.com"));
+                        allListings.add(new Listing("TI-84 Plus CE Graphing Calculator", "$60.00", "Good", "", "student2@example.com"));
                     }
+                    filterAndDisplayListings();
                 });
+    }
+
+    private void seedDefaultListings() {
+        addListingToFirestore("Advanced Calculus 8th Edition", "$45.00", "Like New", "student1@example.com");
+        addListingToFirestore("TI-84 Plus CE Graphing Calculator", "$60.00", "Good", "student2@example.com");
+    }
+
+    private void addListingToFirestore(String title, String price, String condition, String sellerEmail) {
+        Map<String, Object> listing = new HashMap<>();
+        listing.put("title", title);
+        listing.put("price", price);
+        listing.put("condition", condition);
+        listing.put("imageUrl", "");
+        listing.put("sellerEmail", sellerEmail);
+        listing.put("timestamp", FieldValue.serverTimestamp());
+
+        db.collection("listings").add(listing)
+                .addOnSuccessListener(docRef -> loadListings());
+    }
+
+    private void filterAndDisplayListings() {
+        if (containerListings == null) return;
+        containerListings.removeAllViews();
+
+        List<Listing> filteredList = new ArrayList<>();
+        for (Listing item : allListings) {
+            boolean matchesCondition = currentCondition.equals("All Conditions") || item.condition.equalsIgnoreCase(currentCondition);
+            boolean matchesQuery = TextUtils.isEmpty(currentQuery) ||
+                    item.title.toLowerCase().contains(currentQuery.toLowerCase()) ||
+                    item.sellerEmail.toLowerCase().contains(currentQuery.toLowerCase());
+
+            if (matchesCondition && matchesQuery) {
+                filteredList.add(item);
+            }
+        }
+
+        if (filteredList.isEmpty()) {
+            TextView tvEmpty = new TextView(this);
+            tvEmpty.setText("No listings found matching your criteria.");
+            tvEmpty.setTextColor(getResources().getColor(R.color.text_secondary));
+            tvEmpty.setGravity(Gravity.CENTER);
+            tvEmpty.setPadding(0, 40, 0, 40);
+            containerListings.addView(tvEmpty);
+            return;
+        }
+
+        for (Listing item : filteredList) {
+            MaterialCardView card = createListingCard(item.title, item.price, item.condition, item.imageUrl, item.sellerEmail);
+            containerListings.addView(card);
+        }
     }
 
     private MaterialCardView createListingCard(String title, String price, String condition, String imageUrl, String sellerEmail) {
@@ -222,9 +325,5 @@ public class ListingsActivity extends AppCompatActivity {
         card.setOnClickListener(v -> Toast.makeText(this, "Contact seller: " + sellerEmail, Toast.LENGTH_SHORT).show());
 
         return card;
-    }
-
-    private MaterialCardView createGraphingCalculatorCard() {
-        return createListingCard("TI-84 Plus CE Graphing Calculator", "$60.00", "Like New", "", "student2@example.com");
     }
 }

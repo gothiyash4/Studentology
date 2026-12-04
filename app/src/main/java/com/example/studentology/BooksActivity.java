@@ -27,13 +27,20 @@ import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.firebase.firestore.FieldValue;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.Query;
+import com.google.firebase.firestore.QueryDocumentSnapshot;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class BooksActivity extends AppCompatActivity {
 
-    private static class Book {
+    public static class Book {
+        String documentId;
         String title;
         String author;
         String category;
@@ -42,7 +49,8 @@ public class BooksActivity extends AppCompatActivity {
         String rating;
         String description;
 
-        Book(String title, String author, String category, boolean isAvailable, String rating, String description) {
+        Book(String documentId, String title, String author, String category, boolean isAvailable, String rating, String description) {
+            this.documentId = documentId;
             this.title = title;
             this.author = author;
             this.category = category;
@@ -63,6 +71,7 @@ public class BooksActivity extends AppCompatActivity {
     private TextInputEditText etSearchBooks;
     private ChipGroup chipGroupCategories;
     private MaterialButton btnAddBook;
+    private FirebaseFirestore db;
 
     private String currentQuery = "";
     private String currentCategory = "All";
@@ -79,23 +88,81 @@ public class BooksActivity extends AppCompatActivity {
             return insets;
         });
 
+        db = FirebaseFirestore.getInstance();
+
         containerBooksList = findViewById(R.id.containerBooksList);
         etSearchBooks = findViewById(R.id.etSearchBooks);
         chipGroupCategories = findViewById(R.id.chipGroupCategories);
         btnAddBook = findViewById(R.id.btnAddBook);
 
-        initializeBooks();
         setupListeners();
-        filterAndDisplayBooks();
+        loadBooksFromFirestore();
     }
 
-    private void initializeBooks() {
-        allBooks.add(new Book("Clean Code: A Handbook of Agile Software Craftsmanship", "Robert C. Martin", "Software", true, "★ 4.9 / 5.0 (310 reviews)", "Even bad code can function. But if code isn't clean, it can bring a development organization to its knees. Every year, countless hours and significant resources are lost because of poorly written code. But it doesn't have to be that way. Noted software expert Robert C. Martin presents a revolutionary paradigm with Clean Code."));
-        allBooks.add(new Book("Database System Concepts", "Abraham Silberschatz, Henry F. Korth", "Database", false, "★ 4.6 / 5.0 (195 reviews)", "Database System Concepts by Silberschatz, Korth and Sudarshan is one of the foundational texts on database management systems. It presents fundamental concepts of database management, focusing on database design, database languages, and database system implementation."));
-        allBooks.add(new Book("Artificial Intelligence: A Modern Approach", "Stuart Russell and Peter Norvig", "AI & ML", true, "★ 4.8 / 5.0 (420 reviews)", "The authoritative, most widely used AI textbook in the world. Artificial Intelligence: A Modern Approach, 4th Edition, uses a general concept of intelligent agents to explore the vast and exciting field of artificial intelligence."));
-        allBooks.add(new Book("Android Programming: The Big Nerd Ranch Guide", "Bill Phillips, Chris Stewart", "Mobile Dev", true, "★ 4.7 / 5.0 (250 reviews)", "Android Programming: The Big Nerd Ranch Guide is an introductory guide for Android developers based on Android Bootcamp courses. Through clear explanations and hands-on coding examples, you'll learn how to build apps using Android Studio, Kotlin, and modern Jetpack libraries."));
-        allBooks.add(new Book("Design Patterns: Elements of Reusable Object-Oriented Software", "Erich Gamma, Richard Helm", "Software", true, "★ 4.9 / 5.0 (510 reviews)", "Capturing a wealth of experience about the design of object-oriented software, four top-notch designers present a catalog of simple and succinct solutions to commonly occurring design problems."));
-        allBooks.add(new Book("SQL in 10 Minutes, Sams Teach Yourself", "Ben Forta", "Database", true, "★ 4.5 / 5.0 (110 reviews)", "Sams Teach Yourself SQL in 10 Minutes offers straightforward, practical answers when you need fast results. By working through the 10-minute lessons, you'll learn all the essentials you need to know to write SQL queries."));
+    private void loadBooksFromFirestore() {
+        db.collection("books")
+                .orderBy("timestamp", Query.Direction.DESCENDING)
+                .get()
+                .addOnSuccessListener(queryDocumentSnapshots -> {
+                    allBooks.clear();
+                    if (queryDocumentSnapshots != null && !queryDocumentSnapshots.isEmpty()) {
+                        for (QueryDocumentSnapshot doc : queryDocumentSnapshots) {
+                            String title = doc.getString("title");
+                            String author = doc.getString("author");
+                            String category = doc.getString("category");
+                            Boolean isAvail = doc.getBoolean("isAvailable");
+                            boolean isAvailable = isAvail != null ? isAvail : true;
+                            String rating = doc.getString("rating");
+                            String description = doc.getString("description");
+
+                            allBooks.add(new Book(doc.getId(), title, author, category, isAvailable, rating, description));
+                        }
+                    } else {
+                        seedDefaultBooks();
+                        return;
+                    }
+                    filterAndDisplayBooks();
+                })
+                .addOnFailureListener(e -> {
+                    if (allBooks.isEmpty()) {
+                        initializeLocalFallbackBooks();
+                    }
+                    filterAndDisplayBooks();
+                });
+    }
+
+    private void seedDefaultBooks() {
+        addBookToFirestore("Clean Code: A Handbook of Agile Software Craftsmanship", "Robert C. Martin", "Software", true, "★ 4.9 / 5.0 (310 reviews)", "Even bad code can function. But if code isn't clean, it can bring a development organization to its knees.");
+        addBookToFirestore("Database System Concepts", "Abraham Silberschatz, Henry F. Korth", "Database", false, "★ 4.6 / 5.0 (195 reviews)", "Database System Concepts by Silberschatz, Korth and Sudarshan is one of the foundational texts on database management systems.");
+        addBookToFirestore("Artificial Intelligence: A Modern Approach", "Stuart Russell and Peter Norvig", "AI & ML", true, "★ 4.8 / 5.0 (420 reviews)", "The authoritative, most widely used AI textbook in the world.");
+        addBookToFirestore("Android Programming: The Big Nerd Ranch Guide", "Bill Phillips, Chris Stewart", "Mobile Dev", true, "★ 4.7 / 5.0 (250 reviews)", "Android Programming: The Big Nerd Ranch Guide is an introductory guide for Android developers.");
+    }
+
+    private void addBookToFirestore(String title, String author, String category, boolean isAvailable, String rating, String description) {
+        Map<String, Object> bookMap = new HashMap<>();
+        bookMap.put("title", title);
+        bookMap.put("author", author);
+        bookMap.put("category", category);
+        bookMap.put("isAvailable", isAvailable);
+        bookMap.put("status", isAvailable ? "Available in Library" : "Issued / Checked Out");
+        bookMap.put("rating", rating != null ? rating : "★ 4.5 / 5.0 (1 review)");
+        bookMap.put("description", description != null ? description : "Academic reference book.");
+        bookMap.put("timestamp", FieldValue.serverTimestamp());
+
+        db.collection("books").add(bookMap)
+                .addOnSuccessListener(docRef -> loadBooksFromFirestore());
+    }
+
+    private void initializeLocalFallbackBooks() {
+        allBooks.add(new Book("local-1", "Clean Code: A Handbook of Agile Software Craftsmanship", "Robert C. Martin", "Software", true, "★ 4.9 / 5.0 (310 reviews)", "Fallback local description."));
+        allBooks.add(new Book("local-2", "Database System Concepts", "Abraham Silberschatz, Henry F. Korth", "Database", false, "★ 4.6 / 5.0 (195 reviews)", "Fallback local description."));
+    }
+
+    private void updateBookStatusInFirestore(Book book) {
+        if (book.documentId != null && !book.documentId.startsWith("local-")) {
+            db.collection("books").document(book.documentId)
+                    .update("isAvailable", book.isAvailable, "status", book.status);
+        }
     }
 
     private void setupListeners() {
@@ -167,9 +234,8 @@ public class BooksActivity extends AppCompatActivity {
                 return;
             }
 
-            allBooks.add(0, new Book(title, author, category, true, "★ 4.5 / 5.0 (1 review)", "Newly added academic reference text for " + category + "."));
-            Toast.makeText(this, "Book added successfully!", Toast.LENGTH_SHORT).show();
-            filterAndDisplayBooks();
+            addBookToFirestore(title, author, category, true, "★ 4.5 / 5.0 (1 review)", "Newly added academic reference text for " + category + ".");
+            Toast.makeText(this, "Book added to Firestore successfully!", Toast.LENGTH_SHORT).show();
         });
 
         builder.setNegativeButton("Cancel", (dialog, which) -> dialog.dismiss());
@@ -303,6 +369,7 @@ public class BooksActivity extends AppCompatActivity {
         btnAction.setOnClickListener(v -> {
             boolean wasAvailable = book.isAvailable;
             book.toggleBorrowStatus();
+            updateBookStatusInFirestore(book);
             BorrowHistoryLogger.logAction(this, book.title, wasAvailable);
             String msg = wasAvailable ? "Successfully borrowed: " + book.title : "Successfully returned: " + book.title;
             Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
@@ -314,6 +381,7 @@ public class BooksActivity extends AppCompatActivity {
         // Clicking card opens BookDetailsActivity
         card.setOnClickListener(v -> {
             Intent intent = new Intent(this, BookDetailsActivity.class);
+            intent.putExtra("documentId", book.documentId);
             intent.putExtra("title", book.title);
             intent.putExtra("author", book.author);
             intent.putExtra("category", book.category);
