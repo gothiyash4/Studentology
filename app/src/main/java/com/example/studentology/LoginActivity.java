@@ -137,25 +137,23 @@ public class LoginActivity extends AppCompatActivity {
         mFirestore.collection("users")
                 .document(uid)
                 .get()
-                .addOnSuccessListener(documentSnapshot -> {
+                .addOnCompleteListener(task -> {
                     setLoading(false);
                     String role = UserRole.STUDENT;
-                    if (documentSnapshot.exists() && documentSnapshot.contains("role")) {
-                        String fetchedRole = documentSnapshot.getString("role");
+                    if (task.isSuccessful() && task.getResult() != null && task.getResult().exists()) {
+                        String fetchedRole = task.getResult().getString("role");
                         if (fetchedRole != null) {
                             role = fetchedRole;
+                        }
+                    } else {
+                        String cachedRole = UserSessionManager.getUserRole(LoginActivity.this);
+                        if (cachedRole != null) {
+                            role = cachedRole;
                         }
                     }
                     UserSessionManager.saveUserRole(LoginActivity.this, role);
                     Toast.makeText(LoginActivity.this, R.string.login_successful, Toast.LENGTH_SHORT).show();
                     navigateToDashboard(role);
-                })
-                .addOnFailureListener(e -> {
-                    setLoading(false);
-                    // Fallback to cached role if firestore fetch fails
-                    String cachedRole = UserSessionManager.getUserRole(LoginActivity.this);
-                    Toast.makeText(LoginActivity.this, R.string.login_successful, Toast.LENGTH_SHORT).show();
-                    navigateToDashboard(cachedRole);
                 });
     }
 

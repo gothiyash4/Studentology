@@ -29,8 +29,6 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.UserProfileChangeRequest;
 import com.google.firebase.firestore.FirebaseFirestore;
-import com.google.firebase.storage.FirebaseStorage;
-import com.google.firebase.storage.StorageReference;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -49,10 +47,8 @@ public class ProfileActivity extends AppCompatActivity {
 
     private FirebaseAuth mAuth;
     private FirebaseFirestore mFirestore;
-    private FirebaseStorage mStorage;
     private FirebaseUser currentUser;
 
-    private Uri selectedImageUri = null;
     private String base64ImageString = null;
     private ActivityResultLauncher<String> imagePickerLauncher;
 
@@ -70,7 +66,6 @@ public class ProfileActivity extends AppCompatActivity {
 
         mAuth = FirebaseAuth.getInstance();
         mFirestore = FirebaseFirestore.getInstance();
-        mStorage = FirebaseStorage.getInstance();
         currentUser = mAuth.getCurrentUser();
 
         if (currentUser == null) {
@@ -107,7 +102,6 @@ public class ProfileActivity extends AppCompatActivity {
                 new ActivityResultContracts.GetContent(),
                 uri -> {
                     if (uri != null) {
-                        selectedImageUri = uri;
                         ivProfilePic.setImageURI(uri);
                         Executors.newSingleThreadExecutor().execute(() -> {
                             base64ImageString = convertUriToBase64(uri);
@@ -150,16 +144,10 @@ public class ProfileActivity extends AppCompatActivity {
                             tvProfileRole.setText(getString(R.string.role_badge_student).replace("Student", userRole.toUpperCase()));
                         }
                         if (!TextUtils.isEmpty(profilePic)) {
-                            if (profilePic.startsWith("http://") || profilePic.startsWith("https://")) {
-                                // Online photo URL
-                                ivProfilePic.setImageURI(Uri.parse(profilePic));
-                            } else {
-                                // Base64 avatar image string
-                                base64ImageString = profilePic;
-                                Bitmap bitmap = decodeBase64ToBitmap(profilePic);
-                                if (bitmap != null) {
-                                    ivProfilePic.setImageBitmap(bitmap);
-                                }
+                            base64ImageString = profilePic;
+                            Bitmap bitmap = decodeBase64ToBitmap(profilePic);
+                            if (bitmap != null) {
+                                ivProfilePic.setImageBitmap(bitmap);
                             }
                         }
                     }
@@ -193,35 +181,12 @@ public class ProfileActivity extends AppCompatActivity {
         }
 
         setLoading(true);
-
-        if (selectedImageUri != null) {
-            uploadImageToFirebaseStorage(name, email);
-        } else {
-            updateUserProfileData(name, email, base64ImageString);
-        }
-    }
-
-    private void uploadImageToFirebaseStorage(String name, String email) {
-        StorageReference storageRef = mStorage.getReference().child("profile_pics/" + currentUser.getUid() + ".jpg");
-
-        storageRef.putFile(selectedImageUri)
-                .addOnSuccessListener(taskSnapshot -> storageRef.getDownloadUrl().addOnSuccessListener(downloadUri -> {
-                    updateUserProfileData(name, email, downloadUri.toString());
-                }))
-                .addOnFailureListener(e -> {
-                    // Fallback to Base64 image storage if Firebase Storage bucket is offline
-                    updateUserProfileData(name, email, base64ImageString);
-                });
+        updateUserProfileData(name, email, base64ImageString);
     }
 
     private void updateUserProfileData(String name, String email, String profilePicValue) {
-        // Update Firebase Auth Display Name & Photo URL
         UserProfileChangeRequest.Builder profileUpdatesBuilder = new UserProfileChangeRequest.Builder()
                 .setDisplayName(name);
-
-        if (profilePicValue != null && (profilePicValue.startsWith("http://") || profilePicValue.startsWith("https://"))) {
-            profileUpdatesBuilder.setPhotoUri(Uri.parse(profilePicValue));
-        }
 
         currentUser.updateProfile(profileUpdatesBuilder.build())
                 .addOnCompleteListener(task -> {
@@ -247,7 +212,6 @@ public class ProfileActivity extends AppCompatActivity {
                     finish();
                 })
                 .addOnFailureListener(e -> {
-                    // Fallback to set if update document is missing
                     mFirestore.collection("users")
                             .document(currentUser.getUid())
                             .set(updateMap)
@@ -265,9 +229,8 @@ public class ProfileActivity extends AppCompatActivity {
             Bitmap bitmap = BitmapFactory.decodeStream(inputStream);
             if (bitmap == null) return null;
 
-            // Compress bitmap
             ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 70, outputStream);
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 75, outputStream);
             byte[] byteArray = outputStream.toByteArray();
             return Base64.encodeToString(byteArray, Base64.DEFAULT);
         } catch (Exception e) {
@@ -277,7 +240,7 @@ public class ProfileActivity extends AppCompatActivity {
 
     private Bitmap decodeBase64ToBitmap(String base64Str) {
         try {
-            byte[] decodedBytes = Base64.decode(base64Str, Base64.DEFAULT);
+            byte[] decodedBytes = Base64.decode(base64Str, base64Str.contains("\n") ? Base64.DEFAULT : Base64.NO_WRAP);
             return BitmapFactory.decodeByteArray(decodedBytes, 0, decodedBytes.length);
         } catch (Exception e) {
             return null;

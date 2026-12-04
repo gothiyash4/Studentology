@@ -1,10 +1,12 @@
 package com.example.studentology;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -17,6 +19,8 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.example.studentology.model.UserRole;
+import com.example.studentology.util.UserSessionManager;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.chip.Chip;
@@ -37,13 +41,15 @@ import java.util.Map;
 public class ListingsActivity extends AppCompatActivity {
 
     private static class Listing {
+        String documentId;
         String title;
         String price;
         String condition;
         String imageUrl;
         String sellerEmail;
 
-        Listing(String title, String price, String condition, String imageUrl, String sellerEmail) {
+        Listing(String documentId, String title, String price, String condition, String imageUrl, String sellerEmail) {
+            this.documentId = documentId;
             this.title = title;
             this.price = price;
             this.condition = condition;
@@ -81,8 +87,16 @@ public class ListingsActivity extends AppCompatActivity {
         etSearchListings = findViewById(R.id.etSearchListings);
         chipGroupConditions = findViewById(R.id.chipGroupConditions);
         MaterialButton btnAddListing = findViewById(R.id.btnAddListing);
-
-        btnAddListing.setOnClickListener(v -> showAddListingDialog());
+        String role = UserSessionManager.getUserRole(this);
+        boolean isAdmin = UserRole.ADMIN.equalsIgnoreCase(role);
+        if (btnAddListing != null) {
+            if (isAdmin) {
+                btnAddListing.setVisibility(View.VISIBLE);
+                btnAddListing.setOnClickListener(v -> showAddListingDialog());
+            } else {
+                btnAddListing.setVisibility(View.GONE);
+            }
+        }
         setupListeners();
 
         loadListings();
@@ -174,6 +188,66 @@ public class ListingsActivity extends AppCompatActivity {
         builder.show();
     }
 
+    private void showEditListingDialog(Listing item) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Edit Listing");
+
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        int padding = (int) (20 * getResources().getDisplayMetrics().density);
+        layout.setPadding(padding, padding, padding, padding);
+
+        final EditText etTitle = new EditText(this);
+        etTitle.setText(item.title);
+        layout.addView(etTitle);
+
+        final EditText etPrice = new EditText(this);
+        etPrice.setText(item.price);
+        layout.addView(etPrice);
+
+        final EditText etCondition = new EditText(this);
+        etCondition.setText(item.condition);
+        layout.addView(etCondition);
+
+        builder.setView(layout);
+
+        builder.setPositiveButton("Save Changes", (dialog, which) -> {
+            String title = etTitle.getText().toString().trim();
+            String price = etPrice.getText().toString().trim();
+            String condition = etCondition.getText().toString().trim();
+
+            if (TextUtils.isEmpty(title) || TextUtils.isEmpty(price)) {
+                Toast.makeText(this, "Title and Price are required", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            if (item.documentId != null && !item.documentId.startsWith("local-")) {
+                db.collection("listings").document(item.documentId)
+                        .update("title", title, "price", price, "condition", condition)
+                        .addOnSuccessListener(aVoid -> {
+                            Toast.makeText(this, "Listing updated successfully!", Toast.LENGTH_SHORT).show();
+                            loadListings();
+                        })
+                        .addOnFailureListener(e -> Toast.makeText(this, "Failed to update: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+            }
+        });
+
+        builder.setNegativeButton("Cancel", (dialog, which) -> dialog.dismiss());
+        builder.show();
+    }
+
+    private void deleteListing(String documentId) {
+        if (documentId != null && !documentId.startsWith("local-")) {
+            db.collection("listings").document(documentId)
+                    .delete()
+                    .addOnSuccessListener(aVoid -> {
+                        Toast.makeText(this, "Listing deleted successfully!", Toast.LENGTH_SHORT).show();
+                        loadListings();
+                    })
+                    .addOnFailureListener(e -> Toast.makeText(this, "Failed to delete: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+        }
+    }
+
     private void loadListings() {
         db.collection("listings")
                 .orderBy("timestamp", Query.Direction.DESCENDING)
@@ -182,13 +256,14 @@ public class ListingsActivity extends AppCompatActivity {
                     allListings.clear();
                     if (queryDocumentSnapshots != null && !queryDocumentSnapshots.isEmpty()) {
                         for (QueryDocumentSnapshot doc : queryDocumentSnapshots) {
+                            String docId = doc.getId();
                             String title = doc.getString("title");
                             String price = doc.getString("price");
                             String condition = doc.getString("condition");
                             String imageUrl = doc.getString("imageUrl");
                             String sellerEmail = doc.getString("sellerEmail");
 
-                            allListings.add(new Listing(title, price, condition, imageUrl, sellerEmail));
+                            allListings.add(new Listing(docId, title, price, condition, imageUrl, sellerEmail));
                         }
                     } else {
                         seedDefaultListings();
@@ -198,8 +273,8 @@ public class ListingsActivity extends AppCompatActivity {
                 })
                 .addOnFailureListener(e -> {
                     if (allListings.isEmpty()) {
-                        allListings.add(new Listing("Advanced Calculus 8th Edition", "$45.00", "Like New", "", "student1@example.com"));
-                        allListings.add(new Listing("TI-84 Plus CE Graphing Calculator", "$60.00", "Good", "", "student2@example.com"));
+                        allListings.add(new Listing("local-1", "Advanced Calculus 8th Edition", "$45.00", "Like New", "", "student1@example.com"));
+                        allListings.add(new Listing("local-2", "TI-84 Plus CE Graphing Calculator", "$60.00", "Good", "", "student2@example.com"));
                     }
                     filterAndDisplayListings();
                 });
@@ -250,12 +325,12 @@ public class ListingsActivity extends AppCompatActivity {
         }
 
         for (Listing item : filteredList) {
-            MaterialCardView card = createListingCard(item.title, item.price, item.condition, item.imageUrl, item.sellerEmail);
+            MaterialCardView card = createListingCard(item);
             containerListings.addView(card);
         }
     }
 
-    private MaterialCardView createListingCard(String title, String price, String condition, String imageUrl, String sellerEmail) {
+    private MaterialCardView createListingCard(Listing item) {
         MaterialCardView card = new MaterialCardView(this);
         LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -280,14 +355,14 @@ public class ListingsActivity extends AppCompatActivity {
         TextView tvTitle = new TextView(this);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         tvTitle.setLayoutParams(titleParams);
-        tvTitle.setText(title != null ? title : "Item Title");
+        tvTitle.setText(item.title != null ? item.title : "Item Title");
         tvTitle.setTextColor(getResources().getColor(R.color.text_primary));
         tvTitle.setTextSize(16);
         tvTitle.setTypeface(null, android.graphics.Typeface.BOLD);
         header.addView(tvTitle);
 
         TextView tvPrice = new TextView(this);
-        tvPrice.setText(price != null ? price : "$0.00");
+        tvPrice.setText(item.price != null ? item.price : "$0.00");
         tvPrice.setTextSize(16);
         tvPrice.setTypeface(null, android.graphics.Typeface.BOLD);
         tvPrice.setTextColor(getResources().getColor(R.color.secondary_teal));
@@ -297,16 +372,16 @@ public class ListingsActivity extends AppCompatActivity {
 
         TextView tvCondition = new TextView(this);
         tvCondition.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        tvCondition.setText("Condition: " + (condition != null ? condition : "Good"));
+        tvCondition.setText("Condition: " + (item.condition != null ? item.condition : "Good"));
         tvCondition.setTextSize(13);
         tvCondition.setTextColor(getResources().getColor(R.color.text_secondary));
         tvCondition.setPadding(0, (int) (6 * getResources().getDisplayMetrics().density), 0, 0);
         inner.addView(tvCondition);
 
-        if (imageUrl != null && !imageUrl.trim().isEmpty()) {
+        if (item.imageUrl != null && !item.imageUrl.trim().isEmpty()) {
             TextView tvImageInfo = new TextView(this);
             tvImageInfo.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-            tvImageInfo.setText("Image attached: " + imageUrl);
+            tvImageInfo.setText("Image attached: " + item.imageUrl);
             tvImageInfo.setTextSize(11);
             tvImageInfo.setTextColor(getResources().getColor(R.color.primary_blue_light));
             tvImageInfo.setPadding(0, (int) (4 * getResources().getDisplayMetrics().density), 0, 0);
@@ -315,7 +390,7 @@ public class ListingsActivity extends AppCompatActivity {
 
         TextView tvSeller = new TextView(this);
         tvSeller.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        tvSeller.setText("Seller: " + (sellerEmail != null ? sellerEmail : "student@example.com"));
+        tvSeller.setText("Seller: " + (item.sellerEmail != null ? item.sellerEmail : "student@example.com"));
         tvSeller.setTextSize(12);
         tvSeller.setTextColor(getResources().getColor(R.color.text_secondary));
         tvSeller.setPadding(0, (int) (4 * getResources().getDisplayMetrics().density), 0, 0);
@@ -323,10 +398,28 @@ public class ListingsActivity extends AppCompatActivity {
 
         card.addView(inner);
         card.setOnClickListener(v -> {
-            android.content.Intent intent = new android.content.Intent(this, ChatActivity.class);
-            intent.putExtra("sellerEmail", sellerEmail);
-            intent.putExtra("itemTitle", title);
-            startActivity(intent);
+            String myEmail = currentUser != null && currentUser.getEmail() != null ? currentUser.getEmail() : "";
+            boolean isOwnerOrAdmin = !TextUtils.isEmpty(myEmail) && (myEmail.equalsIgnoreCase(item.sellerEmail) || "admin".equalsIgnoreCase(UserSessionManager.getUserRole(this)));
+
+            CharSequence[] options = isOwnerOrAdmin ?
+                    new CharSequence[]{"Chat with Seller", "Edit Listing", "Delete Listing"} :
+                    new CharSequence[]{"Chat with Seller"};
+
+            AlertDialog.Builder builder = new AlertDialog.Builder(this);
+            builder.setTitle(item.title);
+            builder.setItems(options, (dialog, which) -> {
+                if (which == 0) {
+                    Intent intent = new Intent(this, ChatActivity.class);
+                    intent.putExtra("sellerEmail", item.sellerEmail);
+                    intent.putExtra("itemTitle", item.title);
+                    startActivity(intent);
+                } else if (which == 1) {
+                    showEditListingDialog(item);
+                } else if (which == 2) {
+                    deleteListing(item.documentId);
+                }
+            });
+            builder.show();
         });
 
         return card;
