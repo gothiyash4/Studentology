@@ -322,7 +322,12 @@ public class ListingsActivity extends AppCompatActivity {
         inner.addView(tvSeller);
 
         card.addView(inner);
-        card.setOnClickListener(v -> Toast.makeText(this, "Contact seller: " + sellerEmail, Toast.LENGTH_SHORT).show());
+        card.setOnClickListener(v -> {
+            android.content.Intent intent = new android.content.Intent(this, ChatActivity.class);
+            intent.putExtra("sellerEmail", sellerEmail);
+            intent.putExtra("itemTitle", title);
+            startActivity(intent);
+        });
 
         return card;
     }
